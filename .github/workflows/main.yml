@@ -1,0 +1,88 @@
+name: Build Python Engine
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["3.13", "3.14"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          if [ -f PythonPlusEngine.zip ]; then
+            unzip -o PythonPlusEngine.zip
+          fi
+
+          test -f assemble.sh
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential pkg-config zip unzip curl \
+            zlib1g-dev libffi-dev libssl-dev \
+            libbz2-dev liblzma-dev libsqlite3-dev uuid-dev
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept SDK licenses
+        run: |
+          yes | sdkmanager --licenses || true
+
+      - name: Clone CPython
+        run: |
+          git clone --depth 1 \
+            --branch "${{ matrix.version }}" \
+            https://github.com/python/cpython.git cpython
+
+      - name: Build CPython ARM64
+        working-directory: cpython
+        run: |
+          python3 Android/android.py build aarch64-linux-android
+
+      - name: Assemble archive
+        run: |
+          chmod +x assemble.sh
+          ./assemble.sh "${{ matrix.version }}" cpython
+          test -f "python-${{ matrix.version }}-aarch64.zip"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view engines >/dev/null 2>&1 || \
+            gh release create engines \
+              --title "Moteurs Python" \
+              --notes "Archives CPython Android ARM64."
+
+          gh release upload engines \
+            "python-${{ matrix.version }}-aarch64.zip" \
+            --clobber
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-${{ matrix.version }}-aarch64
+          path: python-${{ matrix.version }}-aarch64.zip
