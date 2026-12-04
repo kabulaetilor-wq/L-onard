@@ -51,7 +51,7 @@ jobs:
             libnss3-dev libzstd-dev
 
       - name: Configurer le SDK Android
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Vérifier les outils Android
         shell: bash
