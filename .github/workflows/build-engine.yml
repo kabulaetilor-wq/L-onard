@@ -41,7 +41,7 @@ jobs:
             liblzma-dev libsqlite3-dev uuid-dev
 
       - name: Configurer le SDK Android
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Accepter les licences du SDK Android
         run: |
