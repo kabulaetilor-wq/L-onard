@@ -1,0 +1,89 @@
+name: Build engine
+
+# Compile CPython 3.13 et 3.14 pour Android ARM64,
+# puis publie les archives dans la release « engines ».
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["3.13", "3.14"]
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Vérifier les fichiers du projet
+        run: |
+          test -f assemble.sh || {
+            echo "ERREUR : assemble.sh est introuvable à la racine du dépôt."
+            exit 1
+          }
+          chmod +x assemble.sh
+
+      - name: Installer les dépendances de compilation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential pkg-config zip unzip curl \
+            zlib1g-dev libffi-dev libssl-dev libbz2-dev \
+            liblzma-dev libsqlite3-dev uuid-dev
+
+      - name: Configurer le SDK Android
+        uses: android-actions/setup-android@v3
+
+      - name: Accepter les licences du SDK Android
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Récupérer CPython ${{ matrix.version }}
+        run: |
+          git clone --depth 1 \
+            --branch "${{ matrix.version }}" \
+            https://github.com/python/cpython.git cpython
+
+      - name: Compiler CPython pour Android ARM64
+        working-directory: cpython
+        run: |
+          python3 Android/android.py build aarch64-linux-android
+
+      - name: Assembler l'archive
+        run: |
+          ./assemble.sh "${{ matrix.version }}" cpython
+          test -s "python-${{ matrix.version }}-aarch64.zip"
+
+      - name: Créer ou réutiliser la release engines
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view engines >/dev/null 2>&1; then
+            gh release create engines \
+              --title "Moteurs Python" \
+              --notes "Archives des moteurs Python pour Python Plus (Android ARM64)."
+          fi
+
+      - name: Publier l'archive dans la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload engines \
+            "python-${{ matrix.version }}-aarch64.zip" \
+            --clobber
+
+      - name: Conserver l'archive comme artefact du workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-${{ matrix.version }}-aarch64
+          path: python-${{ matrix.version }}-aarch64.zip
+          if-no-files-found: error
