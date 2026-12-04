@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#10131A</color>
+    <color name="surface">#171B26</color>
+    <color name="surface_alt">#1F2433</color>
+    <color name="border">#2C3345</color>
+    <color name="text">#E8EAF2</color>
+    <color name="text_muted">#A3A9BC</color>
+    <color name="accent_violet">#C9B8FF</color>
+    <color name="accent_mint">#7CF0C2</color>
+    <color name="on_mint">#06281C</color>
+    <color name="danger">#FF9AA2</color>
+    <color name="icon_default">#C9B8FF</color>
+    <color name="console_bg">#0B0D12</color>
+    <color name="code_keyword">#FF8FA3</color>
+    <color name="code_string">#9ED0FF</color>
+    <color name="code_comment">#8A92A8</color>
+    <color name="code_number">#7CF0C2</color>
+    <color name="code_func">#D9B8FF</color>
+    <color name="ic_launcher_background">#171B26</color>
+</resources>
